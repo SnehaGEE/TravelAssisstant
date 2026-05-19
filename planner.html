@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trip Planner - TravelAssistant</title>
+    <!-- FontAwesome Framework (Used for UI Vector Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           1. GLOBAL RESET & WORKSPACE STRUCTURE
+           ========================================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           2. NAVIGATION BAR (Consistent Corporate Identity)
+           ========================================================================== */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            background-color: #0b2240;
+            color: #ffffff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar .logo i {
+            color: #17a2b8;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 35px;
+        }
+
+        .nav-links a {
+            color: #b0c4de;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: #ffffff;
+        }
+
+        /* ==========================================================================
+           3. SPLIT WORKSPACE INTERFACE
+           ========================================================================== */
+        .planner-container {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 30px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 4%;
+            flex-grow: 1;
+        }
+
+        /* Left Column: Form Panel */
+        .control-panel {
+            background-color: #ffffff;
+            padding: 35px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            height: fit-content;
+        }
+
+        .control-panel h2 {
+            color: #0b2240;
+            margin-bottom: 25px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0b2240;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 15px;
+            outline: none;
+            background-color: #fff;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #118a9b;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            height: 100px;
+        }
+
+        .generate-btn {
+            background-color: #0b2240;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .generate-btn:hover {
+            background-color: #118a9b;
+        }
+
+        /* Right Column: Live Output Board */
+        .preview-panel {
+            background-color: #ffffff;
+            padding: 35px;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-panel h2 {
+            color: #0b2240;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+
+        /* Standby Empty State Styling */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            text-align: center;
+            color: #888;
+            gap: 15px;
+            padding: 40px 0;
+        }
+
+        .empty-state i {
+            font-size: 50px;
+            color: #ced4da;
+        }
+
+        /* Live Loaded Itinerary Styling */
+        .itinerary-output {
+            display: none; /* Controlled via JS switch toggle */
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .meta-summary {
+            background-color: #f1f7f8;
+            border-left: 4px solid #118a9b;
+            padding: 15px;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .meta-summary h4 {
+            color: #0b2240;
+            margin-bottom: 5px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 30px;
+            border-left: 2px solid #ced4da;
+            margin-left: 10px;
+            padding-bottom: 20px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            background-color: #118a9b;
+            border-radius: 50%;
+        }
+
+        .timeline-item h5 {
+            color: #0b2240;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .timeline-item p {
+            font-size: 14px;
+            color: #6c757d;
+            line-height: 1.5;
+        }
+
+        /* ==========================================================================
+           4. FOOTER
+           ========================================================================== */
+        footer {
+            background-color: #0b2240;
+            text-align: center;
+            padding: 30px 20px;
+            color: #b0c4de;
+            margin-top: auto;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 992px) {
+            .planner-container { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 15px 5%; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="navbar">
+        <div class="logo">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>TravelAssistant</span>
+        </div>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="explore.html">Explore</a></li>
+                <li><a href="planner.html" class="active">Planner</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Main Split Core Workspace -->
+    <main class="planner-container">
+        
+        <!-- Left Side: Custom Configuration Form -->
+        <section class="control-panel">
+            <h2>Configure Matrix</h2>
+            <form id="itineraryForm" onsubmit="generateLocalItinerary(event)">
+                <div class="form-stack">
+                    <div class="form-group">
+                        <label for="target-dest">Where to?</label>
+                        <input type="text" id="target-dest" required placeholder="e.g. Paris, Tokyo, Munnar...">
+                    </div>
+                    
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label for="start-date">Start Date</label>
+                            <input type="date" id="start-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="duration">Duration</label>
+                            <select id="duration">
+                                <option value="3">3 Days</option>
+                                <option value="5" selected>5 Days</option>
+                                <option value="7">7 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="companions">Travel Companions</label>
+                        <select id="companions">
+                            <option value="Solo">Solo Traveler</option>
+                            <option value="Couple">Couple</option>
+                            <option value="Family">Family Group</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tier">Comfort Tier</label>
+                        <select id="tier">
+                            <option value="Economy">Budget Economy</option>
+                            <option value="Standard" selected>Standard Premium</option>
+                            <option value="Luxury">Luxury Elite</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Special Requirements / Interests</label>
+                        <textarea id="notes" placeholder="e.g. Vegan food options, photography focus, historical walking tours preferred..."></textarea>
+                    </div>
+
+                    <button type="submit" class="generate-btn">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Build My Plan
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Right Side: Live Itinerary Preview Board -->
+        <section class="preview-panel">
+            <h2>Itinerary Pipeline Blueprint</h2>
+            
+            <!-- Default Standby State -->
+            <div id="emptyState" class="empty-state">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <p>Adjust your metrics on the left panel and click "Build My Plan" to process the workspace layout mapping.</p>
+            </div>
+
+            <!-- Dynamic Populated State -->
+            <div id="itineraryOutput" class="itinerary-output">
+                <div class="meta-summary">
+                    <h4 id="outTitle">Destination Base</h4>
+                    <p id="outMeta">Parameters mapped: 5 Days | Standard Tier</p>
+                </div>
+
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h5>Day 1: Arrival & Core Assembly</h5>
+                        <p>Check into your designated tier accommodations. Spend the afternoon scouting local baseline infrastructure, walking trails, and orientation landmarks.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h5>Day 2: Primary Cultural Immersion</h5>
+                        <p>Dedicate the day to high-density historic sectors, landmark preservation centers, and local culinary hotspots highlighted in your user profile interest trends.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h5>Day 3: Nature Trails & Excursions</h5>
+                        <p>Break away from inner-city zones. Explore regional eco-diversity, scenic high-ground overlooks, or customized adventure courses matching environmental settings.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 TravelAssistant. All Rights Reserved.</p>
+    </footer>
+
+    <!-- ==========================================================================
+       5. CLIENT INTERACTIVE LOGIC (JS Engine)
+       ========================================================================== -->
+    <script>
+        function generateLocalItinerary(event) {
+            event.preventDefault();
+
+            // Capture raw input parameters from client DOM selectors
+            const destination = document.getElementById("target-dest").value;
+            const duration = document.getElementById("duration").value;
+            const tier = document.getElementById("tier").value;
+            const companions = document.getElementById("companions").value;
+
+            // Manipulate output DOM nodes to feed text data parameters natively
+            document.getElementById("outTitle").innerText = `🎯 Adventure Blueprint: ${destination}`;
+            document.getElementById("outMeta").innerText = `Configuration Scope: ${duration} Days | ${tier} Comfort Tier | ${companions} Routing`;
+
+            // Structural Display State Toggles
+            document.getElementById("emptyState").style.display = "none";
+            document.getElementById("itineraryOutput").style.display = "flex";
+        }
+    </script>
+    <!-- Link the Unified API/Language Core Engine -->
+    <script src="app.js"></script>
+</body>
+</html>

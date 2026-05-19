@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Status - TravelAssistant</title>
+    <!-- FontAwesome Framework (Used for UI Vector Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           1. GLOBAL SCREEN RESET
+           ========================================================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           2. BRAND NAVIGATION BAR
+           ========================================================================== */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            background-color: #0b2240;
+            color: #ffffff;
+        }
+
+        .navbar .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .navbar .logo i {
+            color: #17a2b8;
+        }
+
+        /* ==========================================================================
+           3. CENTRALIZED PROCESSING CARD UTILITY
+           ========================================================================== */
+        .status-container {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .status-card {
+            background-color: #ffffff;
+            max-width: 600px;
+            width: 100%;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            border: 1px solid #ced4da;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .status-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        /* Contextual Color Palettes */
+        .success-state .status-icon { color: #28a745; }
+        .error-state .status-icon { color: #dc3545; }
+
+        .status-card h1 {
+            color: #0b2240;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .status-card p {
+            color: #6c757d;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        /* ==========================================================================
+           4. PRINTABLE MANIFEST TICKET INTERFACE (Hidden in Error View)
+           ========================================================================== */
+        .ticket-manifest {
+            background: #f1f7f8;
+            border: 2px dashed #118a9b;
+            border-radius: 6px;
+            padding: 25px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed #ced4da;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+            font-weight: 700;
+            color: #0b2240;
+        }
+
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-row span:first-child {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .ticket-row span:last-child {
+            color: #333;
+            font-weight: 600;
+        }
+
+        /* ==========================================================================
+           5. INTERACTION CONTROL ENGINE
+           ========================================================================== */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: #0b2240;
+            color: #fff;
+        }
+
+        .btn-primary:hover { background-color: #118a9b; }
+
+        .btn-secondary {
+            background-color: #e9ecef;
+            color: #495057;
+        }
+
+        .btn-secondary:hover { background-color: #ced4da; }
+
+        /* ==========================================================================
+           6. CSS HARDWARE PRINT SPECIFICATIONS (Overrides layout structure)
+           ========================================================================== */
+        @media print {
+            body * {
+                visibility: hidden; /* Wipe completely out of printer spool */
+            }
+            .ticket-manifest, .ticket-manifest * {
+                visibility: visible; /* Enforce absolute printer visibility placement */
+            }
+            .ticket-manifest {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: 1px solid #000;
+                background: #fff;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Basic Brand Identity Frame -->
+    <header class="navbar">
+        <a href="index.html" class="logo">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>TravelAssistant</span>
+        </a>
+    </header>
+
+    <!-- Main Workspace Chassis -->
+    <main class="status-container">
+        <!-- The JS logic wrapper alters class state injection hooks below -->
+        <div id="statusCard" class="status-card success-state">
+            <div class="status-icon">
+                <i id="stateIcon" class="fa-solid fa-circle-check"></i>
+            </div>
+            <h1 id="stateTitle">Booking Confirmed!</h1>
+            <p id="stateDesc">Your internal processing tokens have cleared successfully. Your itinerary manifest layout details are registered below.</p>
+
+            <!-- Printable Ticket Layout Module -->
+            <div id="ticketModule" class="ticket-manifest">
+                <div class="ticket-header">
+                    <span>BOARDING MANIFEST</span>
+                    <span id="ticketId">#TA-884210</span>
+                </div>
+                <div class="ticket-row">
+                    <span>Route Target:</span>
+                    <span id="tckDest">Paris, France</span>
+                </div>
+                <div class="ticket-row">
+                    <span>Departure:</span>
+                    <span id="tckDate">June 15, 2026</span>
+                </div>
+                <div class="ticket-row">
+                    <span>Arrangement:</span>
+                    <span id="tckClass">Standard Premium</span>
+                </div>
+            </div>
+
+            <!-- Contextual Operational Controls -->
+            <div class="btn-group">
+                <button id="printBtn" class="btn btn-secondary" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Print Voucher
+                </button>
+                <a href="index.html" class="btn btn-primary">Return Home</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==========================================================================
+       7. SIMULATED ROUTING SWITCH ENGINE (URL Parameter Processor)
+       ========================================================================== */ -->
+    <!-- Link Global Engine Core -->
+    <script src="app.js"></script>
+    <script>
+        function renderSystemStatus() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mode = urlParams.get('type');
+            
+            // Extract URL tracking strings sent from app.js pipeline
+            const bookingID = urlParams.get('id') || '#TA-999999';
+            const destParam = urlParams.get('dest') || 'Global Destination';
+            const dateParam = urlParams.get('date') || 'Flexible Dates';
+            const tierParam = urlParams.get('tier') || 'Standard Comfort';
+
+            const card = document.getElementById("statusCard");
+            const icon = document.getElementById("stateIcon");
+            const title = document.getElementById("stateTitle");
+            const desc = document.getElementById("stateDesc");
+            const ticket = document.getElementById("ticketModule");
+            const printBtn = document.getElementById("printBtn");
+
+            if (mode === "error") {
+                card.className = "status-card error-state";
+                icon.className = "fa-solid fa-circle-xmark";
+                title.innerText = "System Processing Exception";
+                desc.innerText = "We encountered an API communication drop while trying to secure your reservations. No transaction tokens were drawn. Please adjust your criteria parameters and try again.";
+                ticket.style.display = "none";
+                printBtn.style.display = "none";
+            } else {
+                // Populate the printable confirmation voucher fields with real user parameters dynamically!
+                document.getElementById("ticketId").innerText = bookingID;
+                document.getElementById("tckDest").innerText = destParam;
+                document.getElementById("tckDate").innerText = dateParam;
+                document.getElementById("tckClass").innerText = tierParam + " Tier";
+            }
+        }
+        // Override initialization rule to run our parameters injection window
+        window.onload = renderSystemStatus;
+    </script>
+    <!-- Link the Unified API/Language Core Engine -->
+    <script src="app.js"></script>
+</body>
+</html>
